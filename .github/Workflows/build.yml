@@ -1,0 +1,22 @@
+name: Build Full Laravel TopUp
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: '8.3', extensions: 'mbstring, pdo_mysql, xml, curl, zip' }
+      - name: Buat Laravel + tempel overlay
+        run: |
+          composer create-project laravel/laravel app --no-interaction
+          cp -r overlay/. app/
+          cd app
+          composer install --no-dev --optimize-autoloader --no-interaction
+          cp .env.example .env && php artisan key:generate --force
+          sed -i 's/^DB_CONNECTION=.*/DB_CONNECTION=mysql/; s/^# DB_HOST/DB_HOST/; s/^# DB_PORT/DB_PORT/; s/^# DB_DATABASE=.*/DB_DATABASE=topup/; s/^# DB_USERNAME=.*/DB_USERNAME=root/; s/^# DB_PASSWORD=.*/DB_PASSWORD=/' .env
+          cp .env .env.example
+          rm .env
+      - run: cd app && zip -rq ../topup-siap-pakai.zip . -x ".git/*"
+      - uses: actions/upload-artifact@v4
+        with: { name: topup-siap-pakai, path: topup-siap-pakai.zip }
